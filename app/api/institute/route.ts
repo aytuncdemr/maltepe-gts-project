@@ -63,7 +63,6 @@ export async function DELETE(request: NextRequest) {
             );
         }
 
-        // Check if institute is associated with any thesis
         const [thesisCheck] = await pool.query<RowDataPacket[]>(
             "SELECT COUNT(*) as count FROM THESIS WHERE institute_id = ?",
             [id]

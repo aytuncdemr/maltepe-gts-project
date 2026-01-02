@@ -59,7 +59,6 @@ export async function DELETE(request: NextRequest) {
             );
         }
 
-        // Check if university has any institutes
         const [instituteCheck] = await pool.query<RowDataPacket[]>(
             "SELECT COUNT(*) as count FROM INSTITUTE WHERE university_id = ?",
             [id]

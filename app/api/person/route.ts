@@ -61,7 +61,6 @@ export async function DELETE(request: NextRequest) {
             );
         }
 
-        // Check if person is an author of any thesis
         const [authorCheck] = await pool.query<RowDataPacket[]>(
             "SELECT COUNT(*) as count FROM THESIS WHERE author_id = ?",
             [id]
@@ -75,7 +74,6 @@ export async function DELETE(request: NextRequest) {
             );
         }
 
-        // Check if person is a supervisor or co-supervisor of any thesis
         const [supervisionCheck] = await pool.query<RowDataPacket[]>(
             "SELECT COUNT(*) as count FROM SUPERVISION WHERE person_id = ?",
             [id]

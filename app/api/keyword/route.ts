@@ -59,7 +59,6 @@ export async function DELETE(request: NextRequest) {
             );
         }
 
-        // Check if keyword is associated with any thesis
         const [keywordCheck] = await pool.query<RowDataPacket[]>(
             "SELECT COUNT(*) as count FROM THESIS_KEYWORD WHERE keyword_id = ?",
             [id]

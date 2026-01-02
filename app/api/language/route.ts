@@ -59,7 +59,6 @@ export async function DELETE(request: NextRequest) {
             );
         }
 
-        // Check if language is used by any thesis
         const [languageCheck] = await pool.query<RowDataPacket[]>(
             "SELECT COUNT(*) as count FROM THESIS WHERE language_id = ?",
             [id]

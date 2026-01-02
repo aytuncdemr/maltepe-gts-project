@@ -8,7 +8,6 @@ export async function GET(request: NextRequest) {
         const id = searchParams.get("id");
         const thesisNo = searchParams.get("thesis_no");
 
-        // If ID is provided, get detailed thesis information
         if (id) {
             const [thesisRows] = await pool.query<RowDataPacket[]>(
                 `SELECT t.*, 
@@ -33,7 +32,6 @@ export async function GET(request: NextRequest) {
 
             const thesis = thesisRows[0];
 
-            // Get supervisors
             const [supervisors] = await pool.query<RowDataPacket[]>(
                 `SELECT p.person_id, p.name, p.surname, s.role
                  FROM SUPERVISION s
@@ -42,7 +40,6 @@ export async function GET(request: NextRequest) {
                 [id]
             );
 
-            // Get keywords
             const [keywords] = await pool.query<RowDataPacket[]>(
                 `SELECT k.keyword_id, k.keyword_text
                  FROM THESIS_KEYWORD tk
@@ -51,7 +48,6 @@ export async function GET(request: NextRequest) {
                 [id]
             );
 
-            // Get topics
             const [topics] = await pool.query<RowDataPacket[]>(
                 `SELECT st.subject_topic_id, st.topic_name
                  FROM THESIS_SUBJECT_TOPIC tst
@@ -68,7 +64,6 @@ export async function GET(request: NextRequest) {
             });
         }
 
-        // If thesis_no is provided, search by thesis number
         if (thesisNo) {
             const [thesisRows] = await pool.query<RowDataPacket[]>(
                 `SELECT t.*, 
@@ -93,7 +88,6 @@ export async function GET(request: NextRequest) {
 
             const thesis = thesisRows[0];
 
-            // Get supervisors
             const [supervisors] = await pool.query<RowDataPacket[]>(
                 `SELECT p.person_id, p.name, p.surname, s.role
                  FROM SUPERVISION s
@@ -102,7 +96,6 @@ export async function GET(request: NextRequest) {
                 [thesis.thesis_id]
             );
 
-            // Get keywords
             const [keywords] = await pool.query<RowDataPacket[]>(
                 `SELECT k.keyword_id, k.keyword_text
                  FROM THESIS_KEYWORD tk
@@ -111,7 +104,6 @@ export async function GET(request: NextRequest) {
                 [thesis.thesis_id]
             );
 
-            // Get topics
             const [topics] = await pool.query<RowDataPacket[]>(
                 `SELECT st.subject_topic_id, st.topic_name
                  FROM THESIS_SUBJECT_TOPIC tst
@@ -128,7 +120,6 @@ export async function GET(request: NextRequest) {
             });
         }
 
-        // Otherwise, get all theses
         const [rows] = await pool.query<RowDataPacket[]>(
             `SELECT t.*, 
                     p.name as author_name, p.surname as author_surname,
@@ -383,11 +374,9 @@ export async function PUT(request: NextRequest) {
             );
         }
 
-        // Get a connection from the pool for transaction
         connection = await pool.getConnection();
         await connection.beginTransaction();
 
-        // Update thesis
         await connection.query(
             `UPDATE THESIS SET 
              thesis_no = ?, title = ?, abstract = ?, year = ?, author_id = ?, 
@@ -408,12 +397,10 @@ export async function PUT(request: NextRequest) {
             ]
         );
 
-        // Delete existing supervision records and re-insert
         await connection.query(`DELETE FROM SUPERVISION WHERE thesis_id = ?`, [
             id,
         ]);
 
-        // Insert supervisor relationships
         const supervisorValues = supervisor_ids.map((personId: number) => [
             id,
             personId,
@@ -424,7 +411,6 @@ export async function PUT(request: NextRequest) {
             [supervisorValues]
         );
 
-        // Insert co-supervisor relationships
         if (
             cosupervisor_ids &&
             Array.isArray(cosupervisor_ids) &&
@@ -439,18 +425,15 @@ export async function PUT(request: NextRequest) {
             );
         }
 
-        // Delete existing keyword relationships and re-insert
         await connection.query(
             `DELETE FROM THESIS_KEYWORD WHERE thesis_id = ?`,
             [id]
         );
 
-        // Process keywords: create if not exists, then link to thesis
         if (keywords && Array.isArray(keywords) && keywords.length > 0) {
             const keywordIds: number[] = [];
 
             for (const keywordText of keywords) {
-                // Check if keyword already exists
                 const [existingKeyword] = await connection.query<
                     RowDataPacket[]
                 >(`SELECT keyword_id FROM KEYWORD WHERE keyword_text = ?`, [
@@ -459,10 +442,8 @@ export async function PUT(request: NextRequest) {
 
                 let keywordId: number;
                 if (existingKeyword.length > 0) {
-                    // Keyword exists, use existing ID
                     keywordId = existingKeyword[0].keyword_id;
                 } else {
-                    // Create new keyword
                     const [keywordResult] =
                         await connection.query<ResultSetHeader>(
                             `INSERT INTO KEYWORD (keyword_text) VALUES (?)`,
@@ -473,7 +454,6 @@ export async function PUT(request: NextRequest) {
                 keywordIds.push(keywordId);
             }
 
-            // Insert keyword relationships
             const keywordValues = keywordIds.map((keywordId: number) => [
                 id,
                 keywordId,
@@ -484,13 +464,11 @@ export async function PUT(request: NextRequest) {
             );
         }
 
-        // Delete existing topic relationships and re-insert
         await connection.query(
             `DELETE FROM THESIS_SUBJECT_TOPIC WHERE thesis_id = ?`,
             [id]
         );
 
-        // Insert topic relationships
         if (topic_ids && Array.isArray(topic_ids) && topic_ids.length > 0) {
             const topicValues = topic_ids.map((topicId: number) => [
                 id,
